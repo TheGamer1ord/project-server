@@ -1,0 +1,13 @@
+{
+  "host": "127.0.0.1",
+  "port": 8787,
+  "gmail": "your.name@gmail.com",
+  "password": "change-me-now",
+  "gmail_app_password": "",
+  "totp_secret": "",
+  "totp_enabled": true,
+  "roots": [],
+  "session_secret": "replace-with-a-long-random-string",
+  "enable_tunnel": true,
+  "max_upload_mb": 512
+}

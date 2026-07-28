@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>PC File Server — Sign in</title>
+  <link rel="stylesheet" href="/static/styles.css" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet" />
+</head>
+<body class="login-body">
+  <main class="login-shell">
+    <div class="login-panel">
+      <p class="brand">PC File Server</p>
+      <h1>Sign in</h1>
+      <p class="sub">Step 1 of 2 — Gmail and password</p>
+      {% if gmail_hint %}
+      <p class="sub">Account: {{ gmail_hint }}</p>
+      {% endif %}
+      {% if error %}
+      <p class="error">{{ error }}</p>
+      {% endif %}
+      <form method="post" action="/login" class="login-form">
+        <label for="gmail">Gmail</label>
+        <input id="gmail" name="gmail" type="email" autocomplete="username" placeholder="you@gmail.com" required autofocus />
+        <label for="password">Password</label>
+        <input id="password" name="password" type="password" autocomplete="current-password" required />
+        <button type="submit">Next</button>
+      </form>
+    </div>
+  </main>
+</body>
+</html>

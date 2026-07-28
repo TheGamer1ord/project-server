@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>PC File Server</title>
+  <link rel="stylesheet" href="/static/styles.css" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand-wrap">
+      <p class="brand">PC File Server</p>
+      <p class="hint" id="tunnelHint">Checking connection…</p>
+    </div>
+    <div class="top-actions">
+      <label class="upload-btn">
+        Upload
+        <input type="file" id="uploadInput" hidden />
+      </label>
+      <button type="button" id="mkdirBtn" class="ghost">New folder</button>
+      <form method="post" action="/logout">
+        <button type="submit" class="ghost">Logout</button>
+      </form>
+    </div>
+  </header>
+
+  <div class="layout">
+    <aside class="sidebar">
+      <p class="side-label">Locations</p>
+      <nav id="rootList">
+        {% for r in roots %}
+        <button type="button" class="root-btn" data-root="{{ r.id }}" title="{{ r.path }}">
+          <span>{{ r.name }}</span>
+          <small>{{ r.path }}</small>
+        </button>
+        {% endfor %}
+      </nav>
+    </aside>
+
+    <main class="content">
+      <nav class="crumbs" id="crumbs"></nav>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Name</th>
+              <th>Size</th>
+              <th>Modified</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody id="fileBody">
+            <tr><td colspan="4">Loading…</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </main>
+  </div>
+
+  <script>
+    window.__ROOTS__ = {{ roots | tojson }};
+  </script>
+  <script src="/static/app.js"></script>
+</body>
+</html>
