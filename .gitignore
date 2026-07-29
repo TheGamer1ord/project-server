@@ -6,6 +6,7 @@ venv/
 config.json
 *.log
 .tunnel_url
+.tunnel.pid
 .server.pid
 tools/cloudflared.exe
 tools/cloudflared

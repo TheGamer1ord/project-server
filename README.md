@@ -4,8 +4,12 @@ Turn this Windows PC into a personal file VPS you can reach from anywhere.
 
 ## What you get
 
-- **Password-protected web app** to browse, download, upload, and delete files on this PC
+- **Password-protected web app** to browse, read, edit, create, rename, upload, download, and delete files
+- Previous/Next navigation, search, drag-and-drop uploads, image previews, and a built-in text editor
+- Download individual files or complete folders as ZIP archives
+- Open ZIP/CBZ files in the browser and view compressed images one by one
 - **Control panel** with **Start Server** / **Shutdown Server** buttons
+- A **public URL QR code** you can scan with your phone
 - Optional **Cloudflare quick tunnel** so you get a public `https://….trycloudflare.com` link without opening router ports
 
 ## Quick start (Windows)
@@ -14,9 +18,13 @@ Turn this Windows PC into a personal file VPS you can reach from anywhere.
 2. First run creates a virtualenv, installs packages, and generates `config.json` with a random password
 3. Click **Start Server**
 4. Use **Open in Browser**, or copy the **Public URL** shown in the panel
-5. Sign in with the password from the control panel
+5. Or click **Show Public QR Code** and scan it with another device
+6. Sign in with the password from the control panel
 
 To stop remote access, click **Shutdown Server**.
+
+Text files up to 2 MB can be edited directly in the browser. Other file
+types can be previewed when supported or downloaded to your device.
 
 ## Manual start
 
@@ -35,10 +43,10 @@ python -m server.run --tunnel
 
 ## Security notes
 
-- Sign-in is **2-step**: your **Gmail + password**, then a **Google Authenticator** code
-- Optionally add a **Gmail App Password** so codes can also be emailed to you
-- Change the password in the control panel; never commit `config.json`
-- Anyone with Gmail, password, and a valid 2FA code can access configured folders
+- Sign-in uses the password configured in the control panel
+- Use a strong, unique password of at least 12 characters
+- Never commit `config.json`
+- Anyone with the public URL and password can access configured folders
 - Prefer shutting the server down when you are not using it
 
 ## Config
@@ -47,10 +55,7 @@ python -m server.run --tunnel
 
 | Key | Meaning |
 |-----|---------|
-| `gmail` | Your @gmail.com login identity |
-| `password` | Step-1 password |
-| `gmail_app_password` | Optional Google App Password for email codes |
-| `totp_secret` | Secret for Google Authenticator (auto-generated) |
+| `password` | Web login password |
 | `port` | Local port (default `8787`) |
 | `roots` | Folders/drives that are visible |
 | `enable_tunnel` | Create a public Cloudflare URL when starting |

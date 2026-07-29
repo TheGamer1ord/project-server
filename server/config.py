@@ -52,10 +52,6 @@ def load_config() -> dict[str, Any]:
         data["roots"] = _default_roots()
     if not data.get("session_secret"):
         data["session_secret"] = secrets.token_urlsafe(32)
-    data.setdefault("gmail", "")
-    data.setdefault("gmail_app_password", "")
-    data.setdefault("totp_secret", "")
-    data.setdefault("totp_enabled", True)
     return data
 
 

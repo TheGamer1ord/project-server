@@ -6,6 +6,16 @@ from pathlib import Path
 
 
 INVALID_WIN = re.compile(r'[<>:"|?*]')
+DIGIT_RUN = re.compile(r"(\d+)")
+
+
+def natural_key(name: str) -> tuple:
+    """Sort so page2 comes before page10 instead of after page100."""
+    return tuple(
+        (0, int(part), "") if part.isdigit() else (1, 0, part)
+        for part in DIGIT_RUN.split(name.casefold())
+        if part != ""
+    )
 
 
 def normalize_roots(roots: list[str]) -> list[Path]:

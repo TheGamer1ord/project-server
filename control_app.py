@@ -16,7 +16,6 @@ ROOT = Path(__file__).resolve().parent
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-from server.auth import ensure_totp_secret, is_gmail, normalize_gmail, totp_uri
 from server.config import load_config, save_config
 
 PID_FILE = ROOT / ".server.pid"
@@ -27,23 +26,17 @@ LOG_FILE = ROOT / "server.log"
 class ControlApp:
     def __init__(self) -> None:
         self.cfg = load_config()
-        self.cfg, created = ensure_totp_secret(self.cfg)
-        if created:
-            save_config(self.cfg)
-
         self.proc: subprocess.Popen | None = None
         self.root = tk.Tk()
         self.root.title("PC File Server")
-        self.root.geometry("560x620")
-        self.root.minsize(520, 560)
+        self.root.geometry("520x460")
+        self.root.minsize(480, 420)
         self.root.configure(bg="#121816")
 
         self.status_var = tk.StringVar(value="Server is stopped")
         self.local_var = tk.StringVar(value=f"http://127.0.0.1:{self.cfg.get('port', 8787)}")
         self.public_var = tk.StringVar(value="—")
-        self.gmail_var = tk.StringVar(value=str(self.cfg.get("gmail", "")))
         self.password_var = tk.StringVar(value=str(self.cfg.get("password", "")))
-        self.app_pw_var = tk.StringVar(value=str(self.cfg.get("gmail_app_password", "")))
         self.tunnel_var = tk.BooleanVar(value=bool(self.cfg.get("enable_tunnel", True)))
 
         self._build()
@@ -63,7 +56,7 @@ class ControlApp:
 
         sub = tk.Label(
             self.root,
-            text="Gmail + password, then Google Authenticator (2-step).",
+            text="Start the server to browse this PC's files from anywhere.",
             fg="#9aafa3",
             bg="#121816",
             font=("Segoe UI", 10),
@@ -78,20 +71,7 @@ class ControlApp:
         )
         self._row(card, "Local URL", self.local_var)
         self._row(card, "Public URL", self.public_var)
-        self._row(card, "Gmail", self.gmail_var)
         self._row(card, "Password", self.password_var, show="*")
-        self._row(card, "Gmail App PW", self.app_pw_var, show="*")
-
-        hint = tk.Label(
-            card,
-            text="App Password (optional): Google Account → Security → App passwords — used to email 2FA codes.",
-            fg="#7f9488",
-            bg="#1a2420",
-            font=("Segoe UI", 8),
-            wraplength=480,
-            justify="left",
-        )
-        hint.pack(anchor="w", padx=14, pady=(0, 6))
 
         tun = tk.Checkbutton(
             card,
@@ -153,34 +133,34 @@ class ControlApp:
         )
         open_btn.pack(side="right")
 
-        auth_row = tk.Frame(self.root, bg="#121816")
-        auth_row.pack(fill="x", padx=18, pady=(4, 0))
+        self.qr_btn = tk.Button(
+            self.root,
+            text="Show Public QR Code",
+            command=self.show_public_qr,
+            bg="#2a3530",
+            fg="#e7efe9",
+            disabledforeground="#65736c",
+            relief="flat",
+            padx=12,
+            pady=9,
+            cursor="hand2",
+            state="disabled",
+        )
+        self.qr_btn.pack(fill="x", padx=18, pady=(2, 4))
 
         tk.Button(
-            auth_row,
+            self.root,
             text="Save settings",
             command=self._save_prefs,
             bg="#121816",
             fg="#d6a756",
             relief="flat",
             cursor="hand2",
-        ).pack(side="left")
-
-        tk.Button(
-            auth_row,
-            text="Show Authenticator QR",
-            command=self.show_qr,
-            bg="#2a3530",
-            fg="#e7efe9",
-            relief="flat",
-            padx=12,
-            pady=8,
-            cursor="hand2",
-        ).pack(side="right")
+        ).pack(anchor="w", padx=14, pady=8)
 
         tip = tk.Label(
             self.root,
-            text="1) Set Gmail + password  2) Scan QR in Google Authenticator  3) Start server  4) Sign in with Gmail, password, then 6-digit code.",
+            text="Keep this PC awake while the server runs. Use a strong, unique password and shut down the server when finished.",
             fg="#7f9488",
             bg="#121816",
             font=("Segoe UI", 9),
@@ -205,18 +185,17 @@ class ControlApp:
         entry.pack(side="left", fill="x", expand=True, ipady=5)
 
     def _validate_and_save(self) -> bool:
-        gmail = normalize_gmail(self.gmail_var.get())
-        if not is_gmail(gmail):
-            messagebox.showerror("Gmail required", "Enter a valid @gmail.com address.")
+        password = self.password_var.get().strip()
+        if len(password) < 12:
+            messagebox.showerror(
+                "Stronger password required",
+                "Use at least 12 characters for remote access.",
+            )
             return False
         self.cfg = load_config()
-        self.cfg["gmail"] = gmail
-        self.cfg["password"] = self.password_var.get().strip() or self.cfg.get("password")
-        self.cfg["gmail_app_password"] = self.app_pw_var.get().strip()
+        self.cfg["password"] = password
         self.cfg["enable_tunnel"] = bool(self.tunnel_var.get())
-        self.cfg, _ = ensure_totp_secret(self.cfg)
         save_config(self.cfg)
-        self.gmail_var.set(gmail)
         self.password_var.set(str(self.cfg["password"]))
         return True
 
@@ -224,73 +203,14 @@ class ControlApp:
         if self._validate_and_save():
             messagebox.showinfo(
                 "Saved",
-                "Settings saved. Scan the Authenticator QR if you have not already, then restart the server.",
+                "Settings saved. Restart the server to apply password changes.",
             )
 
     def _save_prefs_silent(self) -> None:
-        gmail = normalize_gmail(self.gmail_var.get())
         self.cfg = load_config()
-        if is_gmail(gmail):
-            self.cfg["gmail"] = gmail
         self.cfg["password"] = self.password_var.get().strip() or self.cfg.get("password")
-        self.cfg["gmail_app_password"] = self.app_pw_var.get().strip()
         self.cfg["enable_tunnel"] = bool(self.tunnel_var.get())
-        self.cfg, _ = ensure_totp_secret(self.cfg)
         save_config(self.cfg)
-
-    def show_qr(self) -> None:
-        if not self._validate_and_save():
-            return
-        try:
-            import qrcode
-            from PIL import ImageTk
-        except ImportError:
-            messagebox.showerror("Missing package", "Install deps: pip install qrcode pillow pyotp")
-            return
-
-        uri = totp_uri(self.cfg)
-        img = qrcode.make(uri)
-        buf = io.BytesIO()
-        img.save(buf, format="PNG")
-        buf.seek(0)
-
-        win = tk.Toplevel(self.root)
-        win.title("Google Authenticator setup")
-        win.configure(bg="#121816")
-        win.geometry("360x460")
-
-        tk.Label(
-            win,
-            text="Scan with Google Authenticator",
-            fg="#e7efe9",
-            bg="#121816",
-            font=("Segoe UI", 12, "bold"),
-        ).pack(pady=(16, 6))
-        tk.Label(
-            win,
-            text=self.cfg.get("gmail", ""),
-            fg="#9aafa3",
-            bg="#121816",
-            font=("Segoe UI", 10),
-        ).pack()
-
-        from PIL import Image
-
-        pil = Image.open(buf).resize((260, 260))
-        photo = ImageTk.PhotoImage(pil)
-        label = tk.Label(win, image=photo, bg="#121816")
-        label.image = photo  # type: ignore[attr-defined]
-        label.pack(pady=12)
-
-        secret = str(self.cfg.get("totp_secret") or "")
-        tk.Label(
-            win,
-            text=f"Or enter key manually:\n{secret}",
-            fg="#d6a756",
-            bg="#121816",
-            font=("Consolas", 9),
-            justify="center",
-        ).pack(pady=(0, 16))
 
     def _running(self) -> bool:
         if self.proc and self.proc.poll() is None:
@@ -379,6 +299,7 @@ class ControlApp:
 
         URL_FILE.unlink(missing_ok=True)
         self.public_var.set("—")
+        self.qr_btn.configure(state="disabled")
         self.status_var.set("Server is stopped" if stopped else "Server was not running")
 
     def open_browser(self) -> None:
@@ -389,6 +310,84 @@ class ControlApp:
             url = self.local_var.get().strip()
         webbrowser.open(url)
 
+    def show_public_qr(self) -> None:
+        url = self.public_var.get().strip()
+        if not url.startswith("https://"):
+            messagebox.showinfo(
+                "Public link not ready",
+                "Start the server with the Cloudflare tunnel enabled, then wait for the Public URL.",
+            )
+            return
+        try:
+            import qrcode
+            from PIL import Image, ImageTk
+        except ImportError:
+            messagebox.showerror(
+                "QR support is missing",
+                "Run Start Control Panel.bat again to install the QR packages.",
+            )
+            return
+
+        image = qrcode.make(url)
+        buffer = io.BytesIO()
+        image.save(buffer, format="PNG")
+        buffer.seek(0)
+        photo = ImageTk.PhotoImage(Image.open(buffer).resize((280, 280)))
+
+        window = tk.Toplevel(self.root)
+        window.title("Scan Public URL")
+        window.geometry("380x450")
+        window.resizable(False, False)
+        window.configure(bg="#121816")
+
+        tk.Label(
+            window,
+            text="Scan to open your file server",
+            fg="#e7efe9",
+            bg="#121816",
+            font=("Segoe UI", 14, "bold"),
+        ).pack(pady=(18, 4))
+        tk.Label(
+            window,
+            text="Use your phone camera. You will still need the server password.",
+            fg="#9aafa3",
+            bg="#121816",
+            font=("Segoe UI", 9),
+            wraplength=330,
+            justify="center",
+        ).pack(pady=(0, 10))
+
+        qr_label = tk.Label(window, image=photo, bg="#ffffff", padx=8, pady=8)
+        qr_label.image = photo  # type: ignore[attr-defined]
+        qr_label.pack()
+
+        tk.Label(
+            window,
+            text=url,
+            fg="#d6a756",
+            bg="#121816",
+            font=("Segoe UI", 8),
+            wraplength=340,
+            justify="center",
+        ).pack(pady=(10, 6))
+        tk.Button(
+            window,
+            text="Copy public link",
+            command=lambda: self._copy_to_clipboard(url),
+            bg="#3dba7c",
+            fg="#062214",
+            relief="flat",
+            padx=14,
+            pady=7,
+            cursor="hand2",
+        ).pack()
+
+    def _copy_to_clipboard(self, text: str) -> None:
+        self.root.clipboard_clear()
+        self.root.clipboard_append(text)
+        self.root.update()
+        messagebox.showinfo("Copied", "The public link was copied to your clipboard.")
+
     def _refresh_urls(self) -> None:
         port = int(load_config().get("port", 8787))
         self.local_var.set(f"http://127.0.0.1:{port}")
@@ -396,7 +395,9 @@ class ControlApp:
             url = URL_FILE.read_text(encoding="utf-8").strip()
             if url:
                 self.public_var.set(url)
+                self.qr_btn.configure(state="normal")
                 return
+        self.qr_btn.configure(state="disabled")
         if self.tunnel_var.get() and self._running():
             if self.public_var.get() in {"—", ""}:
                 self.public_var.set("Waiting for tunnel…")
@@ -412,6 +413,7 @@ class ControlApp:
             if "running" in self.status_var.get().lower():
                 self.status_var.set("Server is stopped")
                 self.public_var.set("—")
+                self.qr_btn.configure(state="disabled")
         self.root.after(2000, self._tick)
 
     def run(self) -> None:
